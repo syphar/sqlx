@@ -435,6 +435,14 @@ where
 
                 let s = value.as_str()?;
 
+                // same result as the `EMPTY` flag in the binary format
+                if s == "empty" {
+                    return Ok(PgRange {
+                        start: Bound::Unbounded,
+                        end: Bound::Unbounded,
+                    });
+                }
+
                 // remember the bounds
                 let sb = s.as_bytes();
                 let lower = sb[0] as char;
@@ -590,5 +598,24 @@ mod tests {
         .unwrap();
 
         assert_eq!(range, PgRange::from(1..));
+    }
+
+    #[test]
+    fn empty_text_range() {
+        let range = PgRange::<i32>::decode(PgValueRef {
+            type_info: PgTypeInfo::INT4_RANGE,
+            format: PgValueFormat::Text,
+            value: Some(b"empty"),
+            row: None,
+        })
+        .unwrap();
+
+        assert_eq!(
+            range,
+            PgRange {
+                start: Bound::Unbounded,
+                end: Bound::Unbounded,
+            }
+        );
     }
 }
