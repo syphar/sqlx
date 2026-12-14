@@ -457,12 +457,12 @@ where
                 let mut done = false;
                 let mut in_quotes = false;
                 let mut in_escape = false;
-                let mut prev_ch = '\0';
                 let mut count = 0;
 
                 while !done {
                     element.clear();
                     let mut quoted = false;
+                    let mut prev_ch = '\0';
 
                     loop {
                         match chars.next() {
@@ -598,6 +598,19 @@ mod tests {
         .unwrap();
 
         assert_eq!(range, PgRange::from(1..));
+    }
+
+    #[test]
+    fn text_range_with_two_quoted_bounds() {
+        let range = PgRange::<String>::decode(PgValueRef {
+            type_info: PgTypeInfo::INT4_RANGE,
+            format: PgValueFormat::Text,
+            value: Some(br#"["a b","c d")"#),
+            row: None,
+        })
+        .unwrap();
+
+        assert_eq!(range, PgRange::from("a b".to_owned().."c d".to_owned()));
     }
 
     #[test]
