@@ -447,7 +447,6 @@ where
 
                 let mut element = String::new();
                 let mut done = false;
-                let mut quoted = false;
                 let mut in_quotes = false;
                 let mut in_escape = false;
                 let mut prev_ch = '\0';
@@ -455,6 +454,7 @@ where
 
                 while !done {
                     element.clear();
+                    let mut quoted = false;
 
                     loop {
                         match chars.next() {
@@ -573,4 +573,22 @@ fn range_compatible<E: Type<Postgres>>(ty: &PgTypeInfo) -> bool {
     }
 
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn text_range_with_quoted_lower_and_open_upper_bound() {
+        let range = PgRange::<i32>::decode(PgValueRef {
+            type_info: PgTypeInfo::INT4_RANGE,
+            format: PgValueFormat::Text,
+            value: Some(br#"["1",)"#),
+            row: None,
+        })
+        .unwrap();
+
+        assert_eq!(range, PgRange::from(1..));
+    }
 }
