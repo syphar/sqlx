@@ -2258,6 +2258,29 @@ create temporary table person(
 }
 
 #[sqlx_macros::test]
+#[cfg(feature = "jiff")]
+async fn test_bind_iter_jiff() -> anyhow::Result<()> {
+    use sqlx::postgres::PgBindIterExt;
+    use sqlx::types::jiff::Timestamp;
+
+    let mut conn = new::<Postgres>().await?;
+
+    let birthdates: Vec<Timestamp> = vec![
+        "1984-01-01T00:00:00Z".parse()?,
+        "2000-01-01T00:00:00Z".parse()?,
+    ];
+
+    let decoded: Vec<Timestamp> = sqlx::query_scalar("select * from unnest($1)")
+        // borrowed values
+        .bind(birthdates.iter().bind_iter())
+        .fetch_all(&mut conn)
+        .await?;
+
+    assert_eq!(decoded, birthdates);
+    Ok(())
+}
+
+#[sqlx_macros::test]
 async fn test_pg_copy_chunked() -> anyhow::Result<()> {
     let mut conn = new::<Postgres>().await?;
 

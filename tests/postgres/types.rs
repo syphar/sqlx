@@ -573,6 +573,15 @@ mod jiff_tests {
             == PgRange::from(Date::constant(2001, 1, 5)..Date::constant(2001, 2, 5))
     ));
 
+    test_type!(jiff_date_time_range<PgRange<DateTime>>(
+        Postgres,
+        "tsrange('2019-01-02 05:10:20', '2019-02-03 06:11:21')"
+            == PgRange::from(
+                Date::constant(2019, 1, 2).at(5, 10, 20, 0)
+                    ..Date::constant(2019, 2, 3).at(6, 11, 21, 0)
+            )
+    ));
+
     test_type!(jiff_timestamp_range<PgRange<Timestamp>>(
         Postgres,
         "tstzrange('1970-01-01 00:00:00+00', NULL)"

@@ -660,3 +660,30 @@ async fn pghstore_tests() -> anyhow::Result<()> {
 
     Ok(())
 }
+
+#[sqlx_macros::test]
+#[cfg(feature = "jiff")]
+async fn test_query_as_optional_jiff_timestamp() -> anyhow::Result<()> {
+    use sqlx::types::jiff::Timestamp;
+
+    struct Record {
+        created_at: Option<Timestamp>,
+    }
+
+    let mut conn = new::<Postgres>().await?;
+
+    // The overrides keep this independent of which other date-time crates are enabled.
+    for value in [Some(Timestamp::UNIX_EPOCH), None] {
+        let record = sqlx::query_as!(
+            Record,
+            r#"select $1::timestamptz as "created_at: Timestamp""#,
+            value as Option<Timestamp>
+        )
+        .fetch_one(&mut conn)
+        .await?;
+
+        assert_eq!(record.created_at, value);
+    }
+
+    Ok(())
+}
